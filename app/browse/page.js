@@ -3,16 +3,16 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import CategoryIcon from '../../components/CategoryIcon';
-import { categories, products, universities } from '../../components/marketplaceData';
+import { categories, universities } from '../../components/marketplaceOptions';
 
-function ProductCard({ product, isFavorite, onToggleFavorite }) {
+function ProductCard({ product, isFavorite, isSaving, onToggleFavorite }) {
   return (
     <article className="product-card">
       <div className="product-image-wrap">
         <img alt={product.name} className="product-image" src={product.image} />
         <span className="verified-badge">
           <span className="status-dot" />
-          {product.isDatabasePost ? 'Student listing' : 'Verified student'}
+          Student listing
         </span>
         <button
           aria-label={
@@ -23,6 +23,7 @@ function ProductCard({ product, isFavorite, onToggleFavorite }) {
           aria-pressed={isFavorite}
           className={`favorite-button${isFavorite ? ' selected' : ''}`}
           onClick={() => onToggleFavorite(product.id)}
+          disabled={isSaving}
           type="button"
         >
           <svg
@@ -88,18 +89,30 @@ export default function BrowsePage() {
   const [category, setCategory] = useState('All items');
   const [favorites, setFavorites] = useState([]);
   const [databaseProducts, setDatabaseProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [favoriteError, setFavoriteError] = useState('');
+  const [savingPostId, setSavingPostId] = useState(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setQuery(params.get('q') || '');
     setUniversity(params.get('university') || 'All universities');
     setCategory(params.get('category') || 'All items');
-    fetch('/api/posts')
-      .then((response) => response.ok ? response.json() : Promise.reject(new Error('Could not load posts')))
+    Promise.all([fetch('/api/posts'), fetch('/api/saved-posts')])
+      .then(async ([postsResponse, savedResponse]) => {
+        const response = postsResponse;
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not load posts.');
+        const savedResult = await savedResponse.json();
+        if (savedResponse.ok) {
+          setFavorites((savedResult.posts || []).map((post) => `post-${post.id}`));
+        }
+        return result;
+      })
       .then((result) => {
         setDatabaseProducts((result.posts || []).map((post) => ({
           id: `post-${post.id}`,
-          isDatabasePost: true,
           name: post.caption,
           price: null,
           image: post.image,
@@ -112,13 +125,13 @@ export default function BrowsePage() {
           delivery: [post.delivery],
         })));
       })
-      .catch(() => setDatabaseProducts([]));
+      .catch((error) => setLoadError(error.message || 'Could not load listings from the database.'))
+      .finally(() => setIsLoading(false));
   }, []);
 
-  const allProducts = useMemo(() => [...databaseProducts, ...products], [databaseProducts]);
   const filteredProducts = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    return allProducts.filter((product) => {
+    return databaseProducts.filter((product) => {
       const matchesQuery =
         !normalizedQuery ||
         [product.name, product.description, product.category, product.university]
@@ -133,16 +146,33 @@ export default function BrowsePage() {
         category === 'All items' || product.category === category;
       return matchesQuery && matchesUniversity && matchesCategory;
     });
-  }, [allProducts, category, query, university]);
+  }, [databaseProducts, category, query, university]);
 
-  function toggleFavorite(id) {
-    setFavorites((current) => {
-      const updated = current.includes(id)
+  async function toggleFavorite(id) {
+    const postId = Number(String(id).replace(/^post-/, ''));
+    const wasSaved = favorites.includes(id);
+    setFavoriteError('');
+    setSavingPostId(postId);
+    try {
+      const response = await fetch(wasSaved
+        ? `/api/saved-posts?post_id=${postId}`
+        : '/api/saved-posts', {
+          method: wasSaved ? 'DELETE' : 'POST',
+          ...(wasSaved ? {} : {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ post_id: postId }),
+          }),
+        });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update saved listing.');
+      setFavorites((current) => wasSaved
         ? current.filter((favorite) => favorite !== id)
-        : [...current, id];
-      try { localStorage.setItem('movemate-favorites', JSON.stringify(updated)); } catch {}
-      return updated;
-    });
+        : current.includes(id) ? current : [...current, id]);
+    } catch (error) {
+      setFavoriteError(error.message || 'Could not update saved listing.');
+    } finally {
+      setSavingPostId(null);
+    }
   }
 
   return (
@@ -202,14 +232,23 @@ export default function BrowsePage() {
 
       <div className="results-heading">
         <h2>{category === 'All items' ? 'Recently listed' : category}</h2>
-        <span>{filteredProducts.length} items</span>
+        <span>{isLoading ? 'Loading…' : `${filteredProducts.length} items`}</span>
       </div>
 
-      {filteredProducts.length ? (
+      {loadError ? (
+        <div className="empty-results" role="alert">
+          <h2>Could not load listings</h2>
+          <p>{loadError}</p>
+          <button className="button button-light" onClick={() => window.location.reload()} type="button">Try again</button>
+        </div>
+      ) : isLoading ? (
+        <div className="empty-results" role="status"><p>Loading listings from Neon…</p></div>
+      ) : filteredProducts.length ? (
         <section aria-label="Marketplace items" className="product-grid">
           {filteredProducts.map((product) => (
             <ProductCard
               isFavorite={favorites.includes(product.id)}
+              isSaving={savingPostId === Number(product.id.replace(/^post-/, ''))}
               key={product.id}
               onToggleFavorite={toggleFavorite}
               product={product}
@@ -220,7 +259,7 @@ export default function BrowsePage() {
         <div className="empty-results">
           <span aria-hidden="true">⌕</span>
           <h2>No items found</h2>
-          <p>Try a different search or university.</p>
+          <p>Try a different search or category.</p>
           <button
             className="button button-light"
             onClick={() => {
@@ -234,6 +273,7 @@ export default function BrowsePage() {
           </button>
         </div>
       )}
+      {favoriteError && <p className="form-error" role="alert">{favoriteError}</p>}
     </main>
   );
 }

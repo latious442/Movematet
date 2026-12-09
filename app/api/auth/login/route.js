@@ -43,7 +43,9 @@ export async function POST(request) {
     }
 
     const token = await generateToken({ sub: String(user.id) });
-    const response = NextResponse.json({ user: { id: user.id, name: user.name, email: user.email } });
+    const response = NextResponse.json({
+      user: { id: user.id, name: user.name, email: user.email },
+    });
     response.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -51,6 +53,7 @@ export async function POST(request) {
       path: '/',
       maxAge: SESSION_TTL_SECONDS,
     });
+
     return response;
   } catch (error) {
     console.error('Login failed:', error);

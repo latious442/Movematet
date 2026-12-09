@@ -17,6 +17,8 @@ async function hashPassword(password) {
   return `scrypt:${salt}:${key.toString('hex')}`;
 }
 
+
+
 export async function POST(request) {
   let body;
   try {
@@ -43,8 +45,13 @@ export async function POST(request) {
     const [user] = await sql`
       INSERT INTO users (name, email, password_hash)
       VALUES (${name}, ${email}, ${passwordHash})
+      ON CONFLICT (email) DO NOTHING
       RETURNING id, name, email, created_at
     `;
+    if (!user) {
+      return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
+    }
+
     const token = await generateToken({ sub: String(user.id) });
     const response = NextResponse.json({ user }, { status: 201 });
     response.cookies.set('movemate_session', token, {
@@ -56,9 +63,6 @@ export async function POST(request) {
     });
     return response;
   } catch (error) {
-    if (error?.code === '23505') {
-      return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
-    }
     console.error('Registration failed:', error);
     return NextResponse.json({ error: 'Unable to create your account right now.' }, { status: 500 });
   }

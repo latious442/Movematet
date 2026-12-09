@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import CategoryIcon from '../components/CategoryIcon';
-import { categories, universities } from '../components/marketplaceData';
+import { categories, universities } from '../components/marketplaceOptions';
 
 export default function Home() {
   const [query, setQuery] = useState('');

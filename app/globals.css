@@ -181,6 +181,15 @@ button {
   border-color: #c8c6c0;
 }
 
+.button-danger {
+  background: #b8322a;
+  color: #fff;
+}
+
+.button-danger:hover {
+  background: #982820;
+}
+
 .profile-button {
   min-height: 48px;
   min-width: 100px;
@@ -1160,4 +1169,45 @@ button {
   .register-card {
     padding: 28px 22px;
   }
+}
+
+.message-empty {
+  margin: 0;
+  padding: 14px 16px;
+  color: #898d83;
+  font-size: 11px;
+  text-align: center;
+}
+
+.chat-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: #898d83;
+  font-size: 12px;
+  text-align: center;
+}
+
+.chat-empty h2 {
+  margin: 0;
+  color: #343832;
+  font-size: 19px;
+}
+
+.chat-empty p {
+  margin: 0;
+}
+
+.send-message:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+.conversation-list {
+  overflow-x: hidden;
+  overflow-y: auto;
 }

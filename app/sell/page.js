@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { categories, universities } from '../../components/marketplaceData';
+import { categories, universities } from '../../components/marketplaceOptions';
+import RequireLogin from '../../components/RequireLogin';
 
-export default function SellPage() {
+function SellForm() {
   const [submitted, setSubmitted] = useState(false);
   const [files, setFiles] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -88,4 +89,8 @@ export default function SellPage() {
       </section>
     </main>
   );
+}
+
+export default function SellPage() {
+  return <RequireLogin><SellForm /></RequireLogin>;
 }
