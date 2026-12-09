@@ -1,4 +1,9 @@
 import { neon } from '@neondatabase/serverless';
 
-// Uses the DATABASE_URL from your .env.local file
-export const sql = neon(process.env.DATABASE_URL);
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is not configured.');
+}
+
+export const sql = neon(databaseUrl);

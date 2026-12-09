@@ -6,6 +6,7 @@ export async function GET() {
     const users = await sql`
       SELECT id, name, created_at
       FROM users
+      WHERE email IS NOT NULL
       ORDER BY id
     `;
 
@@ -19,38 +20,9 @@ export async function GET() {
   }
 }
 
-export async function POST(request) {
-  let body;
-
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json(
-      { error: 'Request body must be valid JSON' },
-      { status: 400 },
-    );
-  }
-
-  if (typeof body?.name !== 'string' || !body.name.trim()) {
-    return NextResponse.json(
-      { error: 'Name is required' },
-      { status: 400 },
-    );
-  }
-
-  try {
-    const [user] = await sql`
-      INSERT INTO users (name)
-      VALUES (${body.name.trim()})
-      RETURNING id, name, created_at
-    `;
-
-    return NextResponse.json(user, { status: 201 });
-  } catch (error) {
-    console.error('Failed to create user:', error);
-    return NextResponse.json(
-      { error: 'Failed to create user' },
-      { status: 500 },
-    );
-  }
+export async function POST() {
+  return NextResponse.json(
+    { error: 'Use /api/auth/register to create an account.' },
+    { status: 410 },
+  );
 }

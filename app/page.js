@@ -1,138 +1,113 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useState } from 'react';
+import CategoryIcon from '../components/CategoryIcon';
+import { categories, universities } from '../components/marketplaceData';
 
 export default function Home() {
-  const [name, setName] = useState('');
-  const [users, setUsers] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
+  const [query, setQuery] = useState('');
+  const [university, setUniversity] = useState('All universities');
 
-  const loadUsers = useCallback(async () => {
-    setIsLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch('/api/users');
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to load users');
-      }
-
-      setUsers(data);
-    } catch (error) {
-      setError(error.message || 'Failed to load users');
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
-
-  async function handleSubmit(event) {
+  function handleSearch(event) {
     event.preventDefault();
-    setError('');
-    setMessage('');
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name }),
-      });
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to create user');
-      }
-
-      setUsers((currentUsers) => [...currentUsers, data]);
-      setName('');
-      setMessage(`Created user ${data.name}.`);
-    } catch (error) {
-      setError(error.message || 'Failed to create user');
-    } finally {
-      setIsSubmitting(false);
-    }
+    const params = new URLSearchParams();
+    if (query.trim()) params.set('q', query.trim());
+    if (university !== 'All universities') params.set('university', university);
+    window.location.href = `/browse${params.size ? `?${params}` : ''}`;
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-12">
-      <h1 className="text-3xl font-semibold">Users</h1>
-      <p className="mt-2 text-zinc-600">
-        Create users and view the records stored in Neon.
-      </p>
-
-      <form onSubmit={handleSubmit} className="mt-8 flex gap-3">
-        <label className="sr-only" htmlFor="user-name">
-          Name
-        </label>
-        <input
-          id="user-name"
-          name="name"
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Enter a name"
-          required
-          className="min-w-0 flex-1 rounded-md border border-zinc-300 px-3 py-2"
-        />
-        <button
-          type="submit"
-          disabled={isSubmitting || !name.trim()}
-          className="rounded-md bg-zinc-900 px-4 py-2 font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {isSubmitting ? 'Saving…' : 'Add user'}
-        </button>
-      </form>
-
-      <div className="mt-8 flex items-center justify-between">
-        <h2 className="text-xl font-medium">Saved users</h2>
-        <button
-          type="button"
-          onClick={() => void loadUsers()}
-          disabled={isLoading}
-          className="text-sm underline disabled:opacity-50"
-        >
-          Refresh
-        </button>
-      </div>
-
-      {error && (
-        <p role="alert" className="mt-4 text-red-700">
-          {error}
+    <main>
+      <section className="hero">
+        <p className="eyebrow">THE STUDENT MARKETPLACE</p>
+        <h1>
+          Move In Smarter.
+          <br />
+          <span>Move Out Easier.</span>
+        </h1>
+        <p className="hero-copy">
+          Buy and sell affordable dorm essentials with students near your
+          university.
         </p>
-      )}
-      {message && (
-        <p role="status" className="mt-4 text-green-700">
-          {message}
-        </p>
-      )}
-      {isLoading ? (
-        <p className="mt-4 text-zinc-600">Loading users…</p>
-      ) : users.length > 0 ? (
-        <ul className="mt-4 divide-y divide-zinc-200 rounded-md border border-zinc-200">
-          {users.map((user) => (
-            <li
-              key={user.id}
-              className="flex items-center justify-between gap-4 px-4 py-3"
+
+        <form className="search-bar hero-search" onSubmit={handleSearch}>
+          <label className="search-input">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+            <input
+              aria-label="Search essentials"
+              placeholder="Search essentials..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <label className="university-select">
+            <span className="sr-only">Choose a university</span>
+            <select
+              value={university}
+              onChange={(event) => setUniversity(event.target.value)}
             >
-              <span>{user.name}</span>
-              <time className="text-sm text-zinc-500">
-                {new Date(user.created_at).toLocaleString()}
-              </time>
-            </li>
+              {universities.map((name) => <option key={name}>{name}</option>)}
+            </select>
+          </label>
+          <button className="button button-green search-submit" type="submit">
+            Find Items
+          </button>
+        </form>
+
+        <div className="hero-actions">
+          <Link className="button button-dark" href="/browse">
+            Browse Items
+          </Link>
+          <Link className="button button-light" href="/sell">
+            Sell an Item
+          </Link>
+        </div>
+      </section>
+
+      <section className="category-section" aria-label="Shop by category">
+        <div className="section-kicker"><span>01</span><p>Browse by category</p><i /></div>
+        <div className="category-grid">
+          {categories.map((category) => (
+            <Link
+              className="category-card"
+              href={`/browse?category=${encodeURIComponent(category.name)}`}
+              key={category.name}
+            >
+              <CategoryIcon name={category.icon} />
+              <span>{category.name}</span>
+            </Link>
           ))}
-        </ul>
-      ) : (
-        !error && <p className="mt-4 text-zinc-600">No users yet.</p>
-      )}
+        </div>
+      </section>
+
+      <section className="home-featured">
+        <div className="featured-copy">
+          <p className="eyebrow">A BETTER WAY TO PASS IT ON</p>
+          <h2>Good finds.<br/><span>Good for your next move.</span></h2>
+          <p>Give well-loved dorm essentials a new home, and find what you need just around the corner.</p>
+          <Link className="text-link" href="/browse">Explore the marketplace <span>↗</span></Link>
+        </div>
+        <div className="featured-art" aria-label="Student marketplace, made for campus life">
+          <div className="art-sun" />
+          <div className="art-sticker sticker-one">PASS IT ON <span>✳</span></div>
+          <div className="art-chair"><i/><b/><em/></div>
+          <div className="art-plant"><i/><i/><i/><b/></div>
+          <div className="art-note">A little less waste.<br/><strong>A lot more room.</strong></div>
+          <span className="art-spark">✳</span>
+        </div>
+      </section>
+
+      <section className="home-note">
+        <span className="note-mark">↗</span>
+        <p>
+          Good finds, closer to home. <Link href="/browse">Explore the student
+          marketplace</Link>
+        </p>
+      </section>
     </main>
   );
 }
